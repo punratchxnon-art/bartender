@@ -1,23 +1,31 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สอบบาร์เทนเดอร์</title>
-<link href="https://fonts.googleapis.com/css2?family=Trirong:wght@500;600&family=Noto+Sans+Thai:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#f6ece3;--gold:#f2cfae;--line:rgba(255,220,190,.18)}
-html{background:#100b09;min-height:100%}
-body{font:300 17px/1.75 'Noto Sans Thai',sans-serif;color:var(--ink);max-width:34rem;margin:auto;padding:2rem 1rem}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 90% 8%,rgba(214,112,45,.38),transparent 45%),radial-gradient(circle at 0 90%,rgba(150,70,35,.3),transparent 50%)}
+:root{color-scheme:dark;--bg:#0a0c08;--card:#141810;--lime:#b9ee1c;--ink:#f7f9f2;--mute:#b4baa8;--line:rgba(185,238,28,.3)}
+html{background:var(--bg);min-height:100%}
+body{font:300 16px/1.7 'Noto Sans Thai',sans-serif;color:var(--ink);max-width:34rem;margin:auto;padding:1.5rem 1rem 3rem}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 100% 75%,rgba(120,165,10,.3),transparent 55%),radial-gradient(ellipse at 100% 0,rgba(185,238,28,.12),transparent 40%)}
 #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;align-content:start}
 #app>*{grid-column:1/-1;margin:0}
-h1,h2,h3,summary{font-family:Trirong,serif;font-weight:500;line-height:1.5}
-h1{font-size:2.3rem;padding:1rem 0 .3rem}h2{font-size:1.35rem;margin-top:1rem!important}
-a{color:var(--gold)}
-button,input,details,article{box-sizing:border-box;width:100%;padding:1rem 1.1rem;font:400 1rem/1.6 'Noto Sans Thai',sans-serif;color:var(--ink);background:rgba(255,235,220,.06);border:1px solid var(--line);border-radius:18px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+h1,h2,h3,summary{font-weight:700;line-height:1.35}
+h1{font-size:2.6rem;padding:.6rem 0}h1 em{font-style:normal;color:var(--lime)}
+h2{font-size:1.35rem;margin-top:1rem!important}a{color:var(--lime)}
+button,input,details,article,.feat{box-sizing:border-box;width:100%;padding:.9rem 1.1rem;font:400 1rem/1.6 'Noto Sans Thai',sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px}
 button{text-align:left;cursor:pointer}
-button:hover:enabled,button:focus-visible,input:focus{outline:1px solid var(--gold);border-color:var(--gold)}
-#app>.tile{grid-column:auto;min-height:7.5rem;display:flex;flex-direction:column;justify-content:space-between}
-.tile span{font-size:2rem}
-h1~button:first-of-type{background:var(--gold);color:#22130b;font-weight:600;padding:1.4rem;border-radius:999px;text-align:center}
-#app>.right{border:2px solid #63c48d}#app>.wrong{border:2px solid #ee7385}
-ol{padding-left:1.4rem}li{padding:.5rem 0;border-bottom:1px solid var(--line)}li::marker{color:var(--gold)}
+button:hover:enabled,button:focus-visible,input:focus{outline:2px solid var(--lime)}
+#app>.tile,#app>.feat{grid-column:auto;min-height:6.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.3rem}
+.tile span,.feat span{font-size:1.9rem}
+h1~button:first-of-type{background:var(--lime);color:#111603;font-weight:700;border-radius:999px;text-align:center}
+#app>.logo{font-size:1.5rem;font-weight:700}.logo b{color:var(--lime)}
+#app>.badge{justify-self:start;border:1px solid var(--lime);border-radius:999px;padding:.1rem 1rem;font-size:.85rem}
+.mock{padding:0 1rem;margin:.8rem 0!important}
+.screen{border:7px solid #30342c;border-bottom-width:11px;border-radius:14px 14px 0 0;background:#0f120c;padding:.8rem;font-size:.8rem;transform:perspective(700px) rotateY(-7deg)}
+.screen div{border:1px solid var(--line);border-radius:8px;padding:.3rem .6rem;margin-top:.4rem}
+.screen .ok{background:var(--lime);color:#111603;font-weight:600}
+.base{height:10px;background:linear-gradient(#777d70,#30342c);border-radius:0 0 14px 14px;margin:0 -1rem}
+#app>.foot{border:1px solid var(--lime);border-radius:999px;text-align:center;padding:.8rem;margin-top:.8rem}
+#app>.right{border:2px solid #4fd69a}#app>.wrong{border:2px solid #ff6f83}
+ol{padding-left:1.4rem}li{padding:.5rem 0;border-bottom:1px solid var(--line)}li::marker{color:var(--lime)}
 </style></head><body><main id="app">กำลังโหลด…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -29,11 +37,18 @@ function el(tag,html,fn){const e=document.createElement(tag);e.innerHTML=html;if
 const clear=()=>{app.innerHTML='';clearInterval(timer);scrollTo(0,0)};
 let db,timer,log=[];
 async function rpc(f,a){const{data,error}=await db.rpc(f,a);if(error){alert(error.message);throw error}return data}
-function auth(){clear();el('h1','สอบบาร์เทนเดอร์');const m=el('input',''),p=el('input','');m.type='email';m.placeholder='อีเมล';p.type='password';p.placeholder='รหัสผ่าน 8 ตัวขึ้นไป';
+function auth(){clear();
+el('div','Bar<b>Quiz</b>').className='logo';el('div','ควิซสำหรับบาร์เทนเดอร์').className='badge';
+el('h1','ฝึกความรู้บาร์<br>ให้แม่น<br><em>ก่อนลงสนามจริง</em>');
+el('div','<div class="screen">ข้อ 1/50 เหลือ 30 วินาที<div>Negroni ใช้เหล้าหลักอะไร</div><div>Vodka</div><div class="ok">Gin</div><div>Rum</div></div><div class="base"></div>').className='mock';
+const m=el('input',''),p=el('input','');m.type='email';m.placeholder='อีเมล';p.type='password';p.placeholder='รหัสผ่าน 8 ตัวขึ้นไป';
 const go=async signup=>{if(p.value.length<8)return alert('รหัสผ่านสั้นเกินไป');const c={email:m.value,password:p.value};
 const{data,error}=signup?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
 if(error)return alert(error.message);if(!data.session)return alert('เช็กอีเมลเพื่อยืนยันก่อน');home()};
-el('button','เข้าสู่ระบบ',()=>go(false));el('button','สมัครสมาชิก',()=>go(true))}
+el('button','เข้าสู่ระบบ',()=>go(false));el('button','สมัครสมาชิก',()=>go(true));
+el('h2','ในเว็บมีอะไรบ้าง');
+[['⏱️','จับเวลา<br>ข้อละ 30 วินาที'],['👑','สุ่มรวม<br>50 ข้อ'],['🍸','เก็บของสะสม'],['🏆','จัดอันดับ<br>คะแนน']].forEach(([i,t])=>el('div',`<span>${i}</span>${t}`).className='feat');
+el('div','ตอบผิดก็กลับมาฝึกซ้ำได้').className='foot'}
 async function home(){const h=await rpc('home');clear();
 if(!h.name){el('h2','ตั้งชื่อที่จะแสดงในอันดับ');const i=el('input','');i.maxLength=24;el('button','บันทึก',async()=>{await rpc('set_name',{p_name:i.value});home()});return}
 el('h1','สวัสดี '+esc(h.name));el('p','ระดับยาก: ข้อละ 30 วินาที ต้องถูก 85% ขึ้นไป');
