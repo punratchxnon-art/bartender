@@ -1,10 +1,10 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สอบบาร์เทนเดอร์</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0a0c08;--card:#141810;--lime:#b9ee1c;--ink:#f7f9f2;--mute:#b4baa8;--line:rgba(185,238,28,.3)}
+:root{color-scheme:dark;--bg:#0b0711;--card:#17101f;--lime:#b57bff;--ink:#f7f3ff;--mute:#b6aac8;--line:rgba(181,123,255,.3)}
 html{background:var(--bg);min-height:100%}
 body{font:300 16px/1.7 'Noto Sans Thai',sans-serif;color:var(--ink);max-width:34rem;margin:auto;padding:1.5rem 1rem 3rem}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 100% 75%,rgba(120,165,10,.3),transparent 55%),radial-gradient(ellipse at 100% 0,rgba(185,238,28,.12),transparent 40%)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 100% 75%,rgba(110,40,180,.3),transparent 55%),radial-gradient(ellipse at 100% 0,rgba(181,123,255,.12),transparent 40%)}
 #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;align-content:start}
 #app>*{grid-column:1/-1;margin:0}
 h1,h2,h3,summary{font-weight:700;line-height:1.35}
@@ -15,18 +15,24 @@ button{text-align:left;cursor:pointer}
 button:hover:enabled,button:focus-visible,input:focus{outline:2px solid var(--lime)}
 #app>.tile,#app>.feat{grid-column:auto;min-height:6.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.3rem}
 .tile span,.feat span{font-size:1.9rem}
-h1~button:first-of-type{background:var(--lime);color:#111603;font-weight:700;border-radius:999px;text-align:center}
+#app>.go{background:var(--lime);color:#14081f;font-weight:700;border-radius:999px;text-align:center}
 #app>.logo{font-size:1.5rem;font-weight:700}.logo b{color:var(--lime)}
 #app>.badge{justify-self:start;border:1px solid var(--lime);border-radius:999px;padding:.1rem 1rem;font-size:.85rem}
 .mock{padding:0 1rem;margin:.8rem 0!important}
-.screen{border:7px solid #30342c;border-bottom-width:11px;border-radius:14px 14px 0 0;background:#0f120c;padding:.8rem;font-size:.8rem;transform:perspective(700px) rotateY(-7deg)}
+.screen{border:7px solid #322a3e;border-bottom-width:11px;border-radius:14px 14px 0 0;background:#100a18;padding:.8rem;font-size:.8rem;transform:perspective(700px) rotateY(-7deg)}
 .screen div{border:1px solid var(--line);border-radius:8px;padding:.3rem .6rem;margin-top:.4rem}
-.screen .ok{background:var(--lime);color:#111603;font-weight:600}
-.base{height:10px;background:linear-gradient(#777d70,#30342c);border-radius:0 0 14px 14px;margin:0 -1rem}
+.screen .ok{background:var(--lime);color:#14081f;font-weight:600}
+.base{height:10px;background:linear-gradient(#7a7088,#322a3e);border-radius:0 0 14px 14px;margin:0 -1rem}
 #app>.foot{border:1px solid var(--lime);border-radius:999px;text-align:center;padding:.8rem;margin-top:.8rem}
 #app>.right{border:2px solid #4fd69a}#app>.wrong{border:2px solid #ff6f83}
 ol{padding-left:1.4rem}li{padding:.5rem 0;border-bottom:1px solid var(--line)}li::marker{color:var(--lime)}
-</style></head><body><main id="app">กำลังโหลด…</main>
+#app>*{animation:in .35s both}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#app>.hero{text-align:center;font-size:3.6rem;font-weight:700;margin-top:22vh;text-shadow:0 0 30px var(--lime)}.hero b{color:var(--lime);display:inline-block;animation:glow 2s infinite alternate}@keyframes glow{to{opacity:.55;transform:scale(1.04)}}
+#menu,#back{position:fixed;z-index:5;width:auto;text-align:center;border-radius:999px;display:none}#menu{top:12px;right:12px}#back{bottom:20px;right:16px;background:var(--lime);color:#14081f;font-weight:700}
+#nav{position:fixed;z-index:6;top:70px;right:12px;width:15rem;display:none}#nav button{margin-bottom:.4rem;background:#22172f}
+label{display:flex;gap:.5rem;align-items:center}label input{width:1.2rem;height:1.2rem;accent-color:var(--lime)}body{padding-bottom:6rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><button id="menu" aria-label="เมนู">☰</button><div id="nav"></div><button id="back">← ย้อนกลับ</button><main id="app">กำลังโหลด…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ใส่ค่าจากโปรเจกต์ Supabase ของคุณ (ใช้ anon key เท่านั้น ห้ามใช้ service_role)
@@ -34,25 +40,58 @@ const URL_='https://xwczsrugeogaomaydczm.supabase.co', KEY='sb_publishable_wcXas
 const app=document.getElementById('app');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function el(tag,html,fn){const e=document.createElement(tag);e.innerHTML=html;if(fn)e.onclick=fn;app.append(e);return e}
-const clear=()=>{app.innerHTML='';clearInterval(timer);scrollTo(0,0)};
+const $=i=>document.getElementById(i);
+const clear=()=>{app.innerHTML='';clearInterval(timer);scrollTo(0,0);$('nav').style.display='none';$('back').style.display='none'};
 let db,timer,log=[];
 async function rpc(f,a){const{data,error}=await db.rpc(f,a);if(error){alert(error.message);throw error}return data}
 function auth(){clear();
 el('div','Bar<b>Quiz</b>').className='logo';el('div','ควิซสำหรับบาร์เทนเดอร์').className='badge';
 el('h1','ฝึกความรู้บาร์<br>ให้แม่น<br><em>ก่อนลงสนามจริง</em>');
 el('div','<div class="screen">ข้อ 1/50 เหลือ 30 วินาที<div>Negroni ใช้เหล้าหลักอะไร</div><div>Vodka</div><div class="ok">Gin</div><div>Rum</div></div><div class="base"></div>').className='mock';
-const m=el('input',''),p=el('input','');m.type='email';m.placeholder='อีเมล';p.type='password';p.placeholder='รหัสผ่าน 8 ตัวขึ้นไป';
-const go=async signup=>{if(p.value.length<8)return alert('รหัสผ่านสั้นเกินไป');const c={email:m.value,password:p.value};
+$('menu').style.display='none';
+const m=el('input',''),p=el('input','');m.placeholder='ชื่อผู้ใช้';m.maxLength=24;m.autocomplete='username';p.type='password';p.placeholder='รหัสผ่าน 8 ตัวขึ้นไป';
+const lb=el('label','<input type="checkbox"> จดจำฉันไว้ (remember)'),ck=lb.firstChild;ck.checked=localStorage.getItem('rem')!=='0';
+const go=async signup=>{const n=m.value.trim();if(n.length<2)return alert('ชื่อต้องมีอย่างน้อย 2 ตัว');if(p.value.length<8)return alert('รหัสผ่านต้องมี 8 ตัวขึ้นไป');
+localStorage.setItem('rem',ck.checked?'1':'0');
+const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.toLowerCase()));
+const c={email:[...new Uint8Array(h)].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('')+'@barquiz.app',password:p.value};
 const{data,error}=signup?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
-if(error)return alert(error.message);if(!data.session)return alert('เช็กอีเมลเพื่อยืนยันก่อน');home()};
-el('button','เข้าสู่ระบบ',()=>go(false));el('button','สมัครสมาชิก',()=>go(true));
-el('h2','ในเว็บมีอะไรบ้าง');
-[['⏱️','จับเวลา<br>ข้อละ 30 วินาที'],['👑','สุ่มรวม<br>50 ข้อ'],['🍸','เก็บของสะสม'],['🏆','จัดอันดับ<br>คะแนน']].forEach(([i,t])=>el('div',`<span>${i}</span>${t}`).className='feat');
-el('div','ตอบผิดก็กลับมาฝึกซ้ำได้').className='foot'}
+if(error)return alert(signup?'สมัครไม่ได้: '+error.message:'ชื่อหรือรหัสผ่านไม่ถูกต้อง');
+if(!data.session)return alert('ต้องปิด Confirm email ใน Supabase ก่อน');
+if(signup)await rpc('set_name',{p_name:n});splash()};
+el('button','เข้าสู่ระบบ',()=>go(false)).className='go';el('button','สมัครสมาชิก',()=>go(true))}
+function splash(){clear();$('menu').style.display='block';el('div','Bar<b>Quiz</b>').className='hero';el('p','กด ☰ มุมขวาบนเพื่อเลือกหมวด').style.textAlign='center'}
+const G=[
+['🥃','วิสกี้ (Scotch)','ข้าวบาร์เลย์หรือธัญพืช','มอลต์ข้าว|บดแล้วแช่น้ำร้อนดึงน้ำตาล|หมักด้วยยีสต์|กลั่น (มอลต์ใช้หม้อ pot still)|บ่มถังโอ๊กในสกอตแลนด์อย่างน้อย 3 ปี',[
+['Johnnie Walker','เริ่มปี 1820 จากร้านชำของ John Walker ที่ Kilmarnock ลูกชาย Alexander พัฒนาการเบลนด์จนโด่งดัง','เบลนด์มอลต์กับเกรนวิสกี้จากหลายโรงกลั่น รุ่น Black Label บ่มอย่างน้อย 12 ปี'],
+['The Singleton','ซิงเกิลมอลต์จากสามโรงกลั่น: Glen Ord, Glendullan และ Dufftown','ใช้บาร์เลย์มอลต์จากโรงกลั่นเดียวต่อขวด กลั่นด้วย pot still เน้นรสนุ่ม ดื่มง่าย'],
+['Talisker','ก่อตั้งปี 1830 บนเกาะ Skye','ซิงเกิลมอลต์กลิ่นควันพีทและไอทะเล']]],
+['🌿','จิน','สุรากลางและพฤกษสมุนไพร','เตรียมสุรากลาง|เลือกสมุนไพร โดยมีจูนิเปอร์เป็นหลัก|แช่หรืออบไอให้ได้กลิ่น|กลั่นซ้ำ (London Dry ได้กลิ่นจากการกลั่น)|ปรับดีกรีด้วยน้ำ',[
+['Tanqueray London Dry','Charles Tanqueray เริ่มกลั่นในลอนดอนปี 1830 ปัจจุบันผลิตในสกอตแลนด์','สมุนไพร 4 อย่าง: จูนิเปอร์ เมล็ดผักชี แองเจลิกา ชะเอมเทศ'],
+['Tanqueray No. TEN','เปิดตัวปี 2000 ชื่อมาจากหม้อกลั่นหมายเลข 10','ใช้ผลซิตรัสสดทั้งผล กลั่นเป็นชุดเล็ก']]],
+['❄️','วอดก้า','ธัญพืช มันฝรั่ง หรือองุ่น','บดและเปลี่ยนแป้งเป็นน้ำตาล|หมัก|กลั่นให้บริสุทธิ์สูง|กรอง (มักใช้ถ่าน)|เติมน้ำปรับดีกรี',[
+['Ketel One','ตระกูล Nolet ที่เมือง Schiedam เนเธอร์แลนด์ กลั่นสุรามาตั้งแต่ปี 1691','ทำจากข้าวสาลี มีส่วนที่กลั่นในหม้อทองแดงโบราณ'],
+['Smirnoff','มีรากจากโรงกลั่นของ Pyotr Smirnov ในมอสโก ปี 1864','กลั่น 3 ครั้ง กรอง 10 ครั้ง'],
+['Cîroc','แบรนด์ฝรั่งเศส เปิดตัวช่วงต้นยุค 2000','ทำจากองุ่นแทนธัญพืช ให้กลิ่นผลไม้']]],
+['🌵','เตกีล่า','อากาเว่สีน้ำเงิน (Blue Weber) ในเขตที่เม็กซิโกกำหนด','เก็บหัวอากาเว่ (piña)|อบให้แป้งเป็นน้ำตาล|บดคั้นน้ำ|หมัก|กลั่นสองครั้ง|Blanco ไม่บ่ม, Reposado บ่ม 2 เดือนถึงไม่ครบ 1 ปี, Añejo 1–3 ปี',[
+['Don Julio','Don Julio González เริ่มทำเตกีล่าปี 1942 ที่ Atotonilco ที่ราบสูง Jalisco','ใช้อากาเว่โตเต็มที่จากที่สูง รุ่น 1942 ตั้งชื่อตามปีเริ่มต้น'],
+['Casamigos','ก่อตั้งปี 2013 โดย George Clooney และเพื่อน Diageo ซื้อกิจการปี 2017','อากาเว่ Blue Weber 100% ผลิตเป็นชุดเล็ก']]],
+['🏝️','รัม','น้ำอ้อยหรือกากน้ำตาล','คั้นอ้อยหรือใช้กากน้ำตาล|หมัก|กลั่น|บ่มถังไม้ (บางชนิดไม่บ่ม)|เบลนด์',[
+['Zacapa','รัมจากกัวเตมาลา กำเนิดปี 1976','ใช้น้ำอ้อยเคี่ยวข้น บ่มแบบ solera บนที่สูงราว 2,300 เมตร'],
+['Captain Morgan','ตั้งชื่อตาม Henry Morgan นักเดินเรือชาวเวลส์','รัมแคริบเบียนจากกากน้ำตาล รุ่น Spiced เติมเครื่องเทศ']]],
+['🍫','ลิเคียวร์','สุรา น้ำตาล และสารแต่งรส','เตรียมสุราฐาน|แช่หรือผสมวัตถุดิบ|เติมความหวาน|กรองและบรรจุ',[
+['Baileys','เปิดตัวในไอร์แลนด์ปี 1974','ผสมครีมนมไอริช วิสกี้ไอริช และโกโก้']]]];
+function page(title,back){clear();el('h2',title);const b=$('back');b.style.display='block';b.onclick=back}
+function read(){page('ข้อมูลเอาไว้อ่าน',splash);G.forEach(c=>el('button',`<span>${c[0]}</span>${c[1]}`,()=>type(c)).className='tile');el('button','🏆 แบรนด์เด่นบนเวที World Class',world)}
+function type(c){page(c[0]+' '+c[1],read);el('p','<b>เริ่มจาก:</b> '+c[2]);el('h3','ขั้นตอนการผลิต');el('ol',c[3].split('|').map(x=>`<li>${x}</li>`).join(''));el('h3','แบรนด์ในหมวดนี้');c[4].forEach(x=>el('button',x[0],()=>brand(x,()=>type(c))))}
+function brand(x,back){page(x[0],back);el('article','<b>ประวัติ</b><br>'+x[1]);el('article','<b>การผลิตและจุดเด่น</b><br>'+x[2])}
+function world(){page('World Class',read);el('p','World Class คือการแข่งขันบาร์เทนเดอร์ของ Diageo รอบโลกปี 2026 มีโจทย์จากแบรนด์เหล่านี้');const names=['Ketel One','The Singleton','Don Julio','Tanqueray No. TEN','Johnnie Walker'];G.flatMap(c=>c[4]).filter(x=>names.includes(x[0])).forEach(x=>el('button',x[0],()=>brand(x,world)))}
+$('menu').onclick=()=>{const n=$('nav');if(n.style.display==='block'){n.style.display='none';return}n.innerHTML='';n.style.display='block';
+[['📖 ข้อมูลเอาไว้อ่าน',read],['📝 ทำแบบทดสอบ',home],['🏠 หน้าแรก',splash],['ออกจากระบบ',async()=>{await db.auth.signOut();auth()}]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;n.append(b)})};
 async function home(){const h=await rpc('home');clear();
 if(!h.name){el('h2','ตั้งชื่อที่จะแสดงในอันดับ');const i=el('input','');i.maxLength=24;el('button','บันทึก',async()=>{await rpc('set_name',{p_name:i.value});home()});return}
 el('h1','สวัสดี '+esc(h.name));el('p','ระดับยาก: ข้อละ 30 วินาที ต้องถูก 85% ขึ้นไป');
-el('button','👑 สุ่มรวม 50 ข้อ',()=>start('random'));
+el('button','👑 สุ่มรวม 50 ข้อ',()=>start('random')).className='go';
 if(h.missed)el('button',`ฝึกข้อที่ผิด (${h.missed})`,()=>start('practice'));
 h.cats.forEach(c=>el('button',`<span>${c.icon}</span>${esc(c.name)}`,()=>start('cat',c.id)).className='tile');
 el('h2',`ของสะสม ${h.items.length} ชิ้น`);h.items.forEach(x=>el('details',`<summary>${x.icon} ${esc(x.term)}</summary>${esc(x.descr)}`));
@@ -72,5 +111,6 @@ timer=setInterval(()=>{t.textContent='⏱️ '+(--left);if(left<=0)send(0)},1000
 function result(r){clear();el('h2',`ถูก ${r.score}/${r.total}`);if(r.prize)el('p',`ได้ของสะสมใหม่ ${r.prize.icon} ${esc(r.prize.term)}`);
 el('button','กลับหน้าแรก',home);log.forEach(x=>el('article',x))}
 if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
-else{db=supabase.createClient(URL_,KEY);db.auth.getSession().then(({data})=>data.session?home():auth())}
+else{const storage={getItem:k=>localStorage.getItem(k)??sessionStorage.getItem(k),setItem:(k,v)=>{const r=localStorage.getItem('rem')!=='0';(r?sessionStorage:localStorage).removeItem(k);(r?localStorage:sessionStorage).setItem(k,v)},removeItem:k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
+db=supabase.createClient(URL_,KEY,{auth:{storage}});db.auth.getSession().then(({data})=>data.session?splash():auth())}
 </script></body></html>
