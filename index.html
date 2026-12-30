@@ -1,0 +1,61 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สอบบาร์เทนเดอร์</title>
+<link href="https://fonts.googleapis.com/css2?family=Trirong:wght@500;600&family=Noto+Sans+Thai:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f6ece3;--gold:#f2cfae;--line:rgba(255,220,190,.18)}
+html{background:#100b09;min-height:100%}
+body{font:300 17px/1.75 'Noto Sans Thai',sans-serif;color:var(--ink);max-width:34rem;margin:auto;padding:2rem 1rem}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 90% 8%,rgba(214,112,45,.38),transparent 45%),radial-gradient(circle at 0 90%,rgba(150,70,35,.3),transparent 50%)}
+#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;align-content:start}
+#app>*{grid-column:1/-1;margin:0}
+h1,h2,h3,summary{font-family:Trirong,serif;font-weight:500;line-height:1.5}
+h1{font-size:2.3rem;padding:1rem 0 .3rem}h2{font-size:1.35rem;margin-top:1rem!important}
+a{color:var(--gold)}
+button,input,details,article{box-sizing:border-box;width:100%;padding:1rem 1.1rem;font:400 1rem/1.6 'Noto Sans Thai',sans-serif;color:var(--ink);background:rgba(255,235,220,.06);border:1px solid var(--line);border-radius:18px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+button{text-align:left;cursor:pointer}
+button:hover:enabled,button:focus-visible,input:focus{outline:1px solid var(--gold);border-color:var(--gold)}
+#app>.tile{grid-column:auto;min-height:7.5rem;display:flex;flex-direction:column;justify-content:space-between}
+.tile span{font-size:2rem}
+h1~button:first-of-type{background:var(--gold);color:#22130b;font-weight:600;padding:1.4rem;border-radius:999px;text-align:center}
+#app>.right{border:2px solid #63c48d}#app>.wrong{border:2px solid #ee7385}
+ol{padding-left:1.4rem}li{padding:.5rem 0;border-bottom:1px solid var(--line)}li::marker{color:var(--gold)}
+</style></head><body><main id="app">กำลังโหลด…</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ใส่ค่าจากโปรเจกต์ Supabase ของคุณ (ใช้ anon key เท่านั้น ห้ามใช้ service_role)
+const URL_='https://xwczsrugeogaomaydczm.supabase.co', KEY='sb_publishable_wcXas8CVTNBMWXGOSrk-DA_JuNdir-R';
+const app=document.getElementById('app');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function el(tag,html,fn){const e=document.createElement(tag);e.innerHTML=html;if(fn)e.onclick=fn;app.append(e);return e}
+const clear=()=>{app.innerHTML='';clearInterval(timer);scrollTo(0,0)};
+let db,timer,log=[];
+async function rpc(f,a){const{data,error}=await db.rpc(f,a);if(error){alert(error.message);throw error}return data}
+function auth(){clear();el('h1','สอบบาร์เทนเดอร์');const m=el('input',''),p=el('input','');m.type='email';m.placeholder='อีเมล';p.type='password';p.placeholder='รหัสผ่าน 8 ตัวขึ้นไป';
+const go=async signup=>{if(p.value.length<8)return alert('รหัสผ่านสั้นเกินไป');const c={email:m.value,password:p.value};
+const{data,error}=signup?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
+if(error)return alert(error.message);if(!data.session)return alert('เช็กอีเมลเพื่อยืนยันก่อน');home()};
+el('button','เข้าสู่ระบบ',()=>go(false));el('button','สมัครสมาชิก',()=>go(true))}
+async function home(){const h=await rpc('home');clear();
+if(!h.name){el('h2','ตั้งชื่อที่จะแสดงในอันดับ');const i=el('input','');i.maxLength=24;el('button','บันทึก',async()=>{await rpc('set_name',{p_name:i.value});home()});return}
+el('h1','สวัสดี '+esc(h.name));el('p','ระดับยาก: ข้อละ 30 วินาที ต้องถูก 85% ขึ้นไป');
+el('button','👑 สุ่มรวม 50 ข้อ',()=>start('random'));
+if(h.missed)el('button',`ฝึกข้อที่ผิด (${h.missed})`,()=>start('practice'));
+h.cats.forEach(c=>el('button',`<span>${c.icon}</span>${esc(c.name)}`,()=>start('cat',c.id)).className='tile');
+el('h2',`ของสะสม ${h.items.length} ชิ้น`);h.items.forEach(x=>el('details',`<summary>${x.icon} ${esc(x.term)}</summary>${esc(x.descr)}`));
+el('h2','อันดับ');el('ol',h.rank.map(r=>`<li>${esc(r.name)}: ${r.points} คะแนน, ${r.items} ชิ้น</li>`).join(''));
+el('button','ออกจากระบบ',async()=>{await db.auth.signOut();auth()})}
+async function start(mode,cat){log=[];ask(await rpc('start_exam',{p_mode:mode,p_cat:cat??null}))}
+function ask(q){clear();el('p',`ข้อ ${q.n}/${q.total}`);const t=el('p','⏱️ 30');el('h2',esc(q.prompt));let left=30,sent=false;
+const bs=q.choices.map(c=>el('button',esc(c.text),()=>send(c.id)));
+async function send(id){if(sent)return;sent=true;clearInterval(timer);bs.forEach(b=>b.disabled=true);
+const r=await rpc('answer',{p_exam:q.exam,p_choice:id});
+q.choices.forEach((c,i)=>{if(c.id===r.right)bs[i].className='right';else if(c.id===id)bs[i].className='wrong'});
+const link=`<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(r.term)}">อ่านต่อ / ดูรูป</a>`;
+const fb=`<b>${r.ok?'✓ ถูก':'✗ ผิด'}</b> ${r.ok?'':esc(r.why)+'<br>'}${esc(r.term)}: ${esc(r.descr)}<br>${link}`;
+el('p',fb);log.push(`<h3>${esc(q.prompt)}</h3>${fb}`);
+el('button',r.next?'ข้อต่อไป':'ดูผล',()=>r.next?ask(r.next):result(r))}
+timer=setInterval(()=>{t.textContent='⏱️ '+(--left);if(left<=0)send(0)},1000)}
+function result(r){clear();el('h2',`ถูก ${r.score}/${r.total}`);if(r.prize)el('p',`ได้ของสะสมใหม่ ${r.prize.icon} ${esc(r.prize.term)}`);
+el('button','กลับหน้าแรก',home);log.forEach(x=>el('article',x))}
+if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
+else{db=supabase.createClient(URL_,KEY);db.auth.getSession().then(({data})=>data.session?home():auth())}
+</script></body></html>
