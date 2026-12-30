@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สอบบาร์เทนเดอร์</title>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BarQuiz</title><meta name="apple-mobile-web-app-title" content="BarQuiz"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1"><link rel="icon" href="apple-touch-icon.png?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b0711;--card:#17101f;--lime:#b57bff;--ink:#f7f3ff;--mute:#b6aac8;--line:rgba(181,123,255,.3)}
@@ -82,8 +82,32 @@ const G=[
 ['🍫','ลิเคียวร์','สุรา น้ำตาล และสารแต่งรส','เตรียมสุราฐาน|แช่หรือผสมวัตถุดิบ|เติมความหวาน|กรองและบรรจุ',[
 ['Baileys','เปิดตัวในไอร์แลนด์ปี 1974','ผสมครีมนมไอริช วิสกี้ไอริช และโกโก้']]]];
 function page(title,back){clear();el('h2',title);const b=$('back');b.style.display='block';b.onclick=back}
-function read(){page('ข้อมูลเอาไว้อ่าน',splash);G.forEach(c=>el('button',`<span>${c[0]}</span>${c[1]}`,()=>type(c)).className='tile');el('button','🏆 แบรนด์เด่นบนเวที World Class',world)}
-function type(c){page(c[0]+' '+c[1],read);el('p','<b>เริ่มจาก:</b> '+c[2]);el('h3','ขั้นตอนการผลิต');el('ol',c[3].split('|').map(x=>`<li>${x}</li>`).join(''));el('h3','แบรนด์ในหมวดนี้');c[4].forEach(x=>el('button',x[0],()=>brand(x,()=>type(c))))}
+// ข้อมูลเพิ่มเติม
+const more=[[0,'Lagavulin','โรงกลั่นบนเกาะ Islay ก่อตั้งอย่างเป็นทางการปี 1816','ซิงเกิลมอลต์ควันพีทเข้ม รุ่นหลักบ่ม 16 ปี'],
+[0,'Mortlach','โรงกลั่นแรก ๆ ของ Dufftown ก่อตั้งปี 1823','ระบบกลั่นซับซ้อนเฉพาะตัว เรียกว่า 2.81 ให้เนื้อหนักแน่น'],
+[0,"Buchanan's",'James Buchanan เริ่มธุรกิจปี 1884','สก็อตช์เบลนด์ นุ่ม นิยมมากในลาตินอเมริกา'],
+[0,'J&B','มีรากจากพ่อค้าไวน์ Justerini & Brooks ในลอนดอน ศตวรรษที่ 18','สก็อตช์เบลนด์สีอ่อน รสเบา'],
+[0,'Crown Royal','สร้างปี 1939 เพื่อต้อนรับการเสด็จเยือนแคนาดาของกษัตริย์ George VI','วิสกี้แคนาดา ผลิตที่ Gimli รัฐ Manitoba'],
+[0,'Bulleit','Tom Bulleit ก่อตั้งปี 1987 ในรัฐ Kentucky','เบอร์เบินที่มีสัดส่วนข้าวไรย์สูง ให้รสเผ็ดเครื่องเทศ'],
+[1,"Gordon's",'Alexander Gordon เริ่มกลั่นจินในลอนดอนปี 1769','London Dry กลิ่นจูนิเปอร์ชัด'],
+[5,'Mr Black','แบรนด์ออสเตรเลีย เริ่มในช่วงทศวรรษ 2010','ลิเคียวร์กาแฟสกัดเย็น หวานน้อย ใช้ทำ Espresso Martini']];
+more.forEach(([i,...b])=>G[i][4].push(b));
+const EXTRA=['<b>ประเภท:</b> Single Malt (มอลต์ โรงกลั่นเดียว), Single Grain, Blended Malt, Blended Grain, Blended Scotch|<b>5 เขตผลิต:</b> Speyside (ผลไม้ น้ำผึ้ง), Highland (หลากหลาย), Lowland (เบา), Islay (ควันพีท), Campbeltown (ติดเค็ม)|<b>วิสกี้อื่น:</b> Bourbon ใช้ข้าวโพดอย่างน้อย 51% บ่มถังโอ๊กใหม่เผาไฟ, Rye ใช้ไรย์อย่างน้อย 51%',
+'<b>London Dry:</b> ห้ามเติมกลิ่นหลังกลั่น|<b>Plymouth:</b> นุ่มและมีกลิ่นดิน|<b>Old Tom:</b> หวานกว่า|<b>Genever:</b> ต้นตำรับจากเนเธอร์แลนด์ มีฐานมอลต์ไวน์',
+'<b>ดีกรีขั้นต่ำ:</b> EU 37.5%, สหรัฐฯ 40%|<b>เนื้อสัมผัส:</b> ข้าวสาลีมักนุ่ม ไรย์มักเผ็ด มันฝรั่งมักหนา|<b>เสิร์ฟ:</b> แช่เย็น หรือเป็นฐานค็อกเทล',
+'<b>100% de agave:</b> น้ำตาลทั้งหมดมาจากอากาเว่|<b>Mixto:</b> อากาเว่อย่างน้อย 51%|<b>Extra Añejo:</b> บ่มอย่างน้อย 3 ปี|<b>Mezcal:</b> ใช้อากาเว่ได้หลายชนิด มักอบในหลุมจึงมีกลิ่นควัน',
+'<b>White:</b> รสเบา เหมาะทำ Daiquiri และ Mojito|<b>Gold / Dark:</b> สีและรสเข้มจากถังหรือการปรุงแต่ง|<b>Agricole:</b> ทำจากน้ำอ้อยสด มีชื่อจาก Martinique|<b>Cachaça:</b> สุราอ้อยของบราซิล',
+'<b>ครีม:</b> Irish cream|<b>กาแฟ:</b> Kahlúa, Mr Black|<b>ส้ม:</b> Cointreau, triple sec|<b>สมุนไพร:</b> Chartreuse, Bénédictine|<b>ขม:</b> Campari, Aperol'];
+const list=(t,str,back)=>{page(t,back);str.split('|').forEach(x=>el('article',x))};
+const cocktail=(t,a)=>[t,a];
+const C=[['Negroni','Gin 30, Campari 30, Sweet Vermouth 30 ml','Stir','Rocks, เปลือกส้ม'],['Dry Martini','Gin 60, Dry Vermouth 10 ml','Stir','Martini, มะกอกหรือเปลือกเลมอน'],['Manhattan','Rye 50, Sweet Vermouth 20 ml, Angostura 1 dash','Stir','Coupe, เชอร์รี่'],['Old Fashioned','Bourbon 45 ml, น้ำตาลก้อน, Angostura, น้ำเล็กน้อย','Stir','Rocks, เปลือกส้ม'],['Margarita','Tequila 50, Triple Sec 20, น้ำมะนาว 15 ml','Shake','แก้ว Margarita ขอบเกลือ'],['Daiquiri','White Rum 60, น้ำมะนาว 20 ml, น้ำตาล 2 บาร์สปูน','Shake','Coupe'],['Mojito','White Rum 45, น้ำมะนาว 20 ml, มิ้นต์, น้ำตาล 2 ช้อนชา, โซดา','Build','Highball, มิ้นต์'],['Whiskey Sour','Bourbon 45, เลมอน 25, ไซรัป 20 ml, ไข่ขาว (ไม่บังคับ)','Shake','Rocks, ส้มและเชอร์รี่'],['Cosmopolitan','Vodka Citron 40, Cointreau 15, มะนาว 15, แครนเบอร์รี่ 30 ml','Shake','Martini, เปลือกเลมอน'],['Espresso Martini','Vodka 50, Coffee Liqueur 30, ไซรัป 10 ml, เอสเปรสโซ 1 ช็อต','Shake','Martini, เมล็ดกาแฟ'],['Moscow Mule','Vodka 45, มะนาว 10, Ginger Beer 120 ml','Build','แก้วทองแดง'],['Paloma','Tequila 50, มะนาว 5, โซดาเกรปฟรุต 100 ml, เกลือ','Build','Highball ขอบเกลือ'],['Tom Collins','Gin 45, เลมอน 30, ไซรัป 15, โซดา 60 ml','Build','Highball, เลมอน']];
+function recipes(){page('สูตรค็อกเทลคลาสสิก',read);C.forEach(c=>el('details',`<summary>${c[0]}</summary><b>ส่วนผสม:</b> ${c[1]}<br><b>วิธี:</b> ${c[2]}<br><b>แก้วและการตกแต่ง:</b> ${c[3]}`))}
+const BASIC=[['🧊 เทคนิคการผสม','<b>Shake:</b> ใช้กับเครื่องดื่มที่มีน้ำผลไม้ ครีม หรือไข่ เย็นเร็ว มีฟอง|<b>Stir:</b> ใช้กับสุราล้วน ได้เนื้อใสเนียน|<b>Build:</b> เทส่วนผสมลงแก้วเสิร์ฟโดยตรง|<b>Muddle:</b> บดเบา ๆ ให้น้ำมันหอมออก|<b>Dry shake:</b> เขย่าไข่ขาวโดยไม่ใส่น้ำแข็งก่อน|<b>Double strain:</b> กรองสองชั้นเพื่อเอาเศษน้ำแข็งออก|<b>Layer:</b> เทผ่านหลังช้อนให้แยกชั้น'],
+['🍸 แก้วและอุปกรณ์','<b>Highball / Collins:</b> ทรงสูง สำหรับเครื่องดื่มเติมมิกเซอร์|<b>Rocks:</b> ทรงเตี้ย สำหรับ Old Fashioned|<b>Coupe / Martini:</b> มีก้าน เสิร์ฟไม่ใส่น้ำแข็ง|<b>Jigger:</b> ถ้วยตวง|<b>Boston / Cobbler shaker:</b> กระบอกเขย่า|<b>Bar spoon:</b> ช้อนคนก้านยาว|<b>Hawthorne strainer:</b> ที่กรองมีสปริง'],
+['⚖️ หน่วยและสมดุลรส','<b>1 oz:</b> ประมาณ 30 ml|<b>Dash:</b> เหยาะหนึ่งครั้ง|<b>สูตรซาวร์เริ่มต้น:</b> สุรา 2 : เปรี้ยว 1 : หวาน 1 แล้วปรับตามรส|<b>Simple syrup:</b> น้ำตาลต่อน้ำ 1:1|<b>Dilution:</b> น้ำแข็งที่ละลายช่วยให้รสกลมขึ้น'],
+['🤝 บริการอย่างรับผิดชอบ','<b>ตรวจอายุ:</b> ไทยห้ามขายให้ผู้อายุต่ำกว่า 20 ปี|<b>สังเกตอาการเมา:</b> พูดไม่ชัด เดินเซ เสียงดังผิดปกติ ให้หยุดเสิร์ฟอย่างสุภาพ|<b>ดูแลแขก:</b> เสนอน้ำเปล่า อาหาร และช่วยเรียกรถ|<b>หมดสติหรือหายใจผิดปกติ:</b> โทร 1669 ทันที']];
+function read(){page('ข้อมูลเอาไว้อ่าน',splash);G.forEach(c=>el('button',`<span>${c[0]}</span>${c[1]}`,()=>type(c)).className='tile');el('button','🏆 แบรนด์เด่นบนเวที World Class',world);el('h2','พื้นฐานบาร์เทนเดอร์');el('button','🍹 สูตรค็อกเทลคลาสสิก',recipes);BASIC.forEach(([t,v])=>el('button',t,()=>list(t,v,read)))}
+function type(c){page(c[0]+' '+c[1],read);el('p','<b>เริ่มจาก:</b> '+c[2]);el('h3','ขั้นตอนการผลิต');el('ol',c[3].split('|').map(x=>`<li>${x}</li>`).join(''));el('h3','รู้ลึกขึ้น');EXTRA[G.indexOf(c)].split('|').forEach(x=>el('article',x));el('h3','แบรนด์ในหมวดนี้');c[4].forEach(x=>el('button',x[0],()=>brand(x,()=>type(c))))}
 function brand(x,back){page(x[0],back);el('article','<b>ประวัติ</b><br>'+x[1]);el('article','<b>การผลิตและจุดเด่น</b><br>'+x[2])}
 function world(){page('World Class',read);el('p','World Class คือการแข่งขันบาร์เทนเดอร์ของ Diageo รอบโลกปี 2026 มีโจทย์จากแบรนด์เหล่านี้');const names=['Ketel One','The Singleton','Don Julio','Tanqueray No. TEN','Johnnie Walker'];G.flatMap(c=>c[4]).filter(x=>names.includes(x[0])).forEach(x=>el('button',x[0],()=>brand(x,world)))}
 $('menu').onclick=()=>{const n=$('nav');if(n.style.display==='block'){n.style.display='none';return}n.innerHTML='';n.style.display='block';
