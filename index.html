@@ -268,6 +268,15 @@ const bs=mix([x,...[...mix(same),...mix(rest)].slice(0,3)]).map(y=>[y,el('button
 function pick(y){if(done)return;done=true;if(y===x)score++;bs.forEach(([v,b])=>{b.disabled=true;if(v===x)b.className='right';else if(v===y)b.className='wrong'});el('button',n<set.length?'ข้อต่อไป':'ดูผล',next).className='go'}};next()}
 const baseLevels=levels;levels=()=>{baseLevels();el('button','จากคลังที่คุณค้น: อ่านเนื้อหา ทายชื่อเรื่อง',wikiQuiz)};
 const baseType=type;type=c=>{baseType(c);const name=c[1].startsWith('วิสกี้')?'วิสกี้':c[1]==='เตกีล่า'?'เตกีล่าและเมซคาล':c[1],l=inCat(name);if(l.length){el('h3','ข้อมูลที่ค้นมาในหมวดนี้');rows(l,()=>type(c))}};
+// ---- ปุ่มแปลบทความภาษาอังกฤษเป็นไทย (ใช้ฟังก์ชัน ask เดิม) ----
+const thCache=new Map();
+function addTranslate(a){if(a.dataset.tr||!a.querySelector('a[href*="en.wikipedia.org"]'))return;const p=[...a.querySelectorAll('p')].find(x=>!x.querySelector('a')&&x.textContent.length>20);if(!p)return;a.dataset.tr=1;
+const src=p.textContent,b=document.createElement('button');b.textContent='แปลเป็นไทย';b.className='go';p.before(b);
+b.onclick=async()=>{b.disabled=true;b.textContent='กำลังแปล…';let th=thCache.get(src),msg='';
+if(!th)try{const{data,error}=await db.functions.invoke('ask',{body:{question:'แปลข้อมูลอ้างอิงทั้งหมดเป็นภาษาไทย ตอบเฉพาะคำแปล ไม่ต้องแบ่งหัวข้อหรือเพิ่มข้อมูล',context:src}});
+if(error){const j=await error.context?.json?.().catch(()=>null);msg=j?.error||'แปลไม่ได้ ตรวจว่าติดตั้งฟังก์ชัน ask แล้ว'}else if(data.answer)thCache.set(src,th=data.answer);else msg=data.error}catch(e){msg='เชื่อมต่อไม่ได้'}
+if(th){p.textContent=th;b.textContent='แปลโดย AI อาจคลาดเคลื่อน'}else{b.disabled=false;b.textContent=(msg||'แปลไม่ได้')+' แตะเพื่อลองใหม่'}}}
+new MutationObserver(()=>app.querySelectorAll('article').forEach(addTranslate)).observe(app,{childList:true,subtree:true});
 history.pushState({},'');addEventListener('popstate',()=>{if(!on||atHome)return history.back();history.pushState({},'');const b=$('back');b.style.display==='block'?b.onclick():splash()});
 if(typeof supabase==='undefined')app.textContent='โหลดระบบไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
 else if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
