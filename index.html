@@ -197,8 +197,25 @@ splash=async()=>{const{data}=await db.auth.getSession();uid=data.session?.user.i
 const hi=el('h1','สวัสดี');const d=load(),a=lessons(),n=a.filter(x=>d.done.includes(key(x))).length;
 el('button','🔍 ค้นหาความรู้',()=>search()).className='go';
 [['ความคืบหน้า',Math.round(n/a.length*100)+'%'],['บทเรียนที่จบ',n+'/'+a.length],['สอบแล้ว',d.exams.length],['ระดับ',n===a.length?'ชำนาญ':n>=a.length/2?'กลาง':'เริ่มต้น']].forEach(([l,v])=>el('div',l+'<b>'+v+'</b>').className='stat');
-[['📝','ศูนย์สอบ',home],['🎓','บทเรียน',academy],['🍹','สูตรค็อกเทล',recipes],['📖','คลังความรู้',read],['★','รายการโปรด',()=>saved('fav','รายการโปรด')],['🕘','ดูล่าสุด',()=>saved('recent','ดูล่าสุด')],['📊','สถิติ',stats]].forEach(([i,l,f])=>el('button',`<span>${i}</span>${l}`,f).className='tile');
+[['📝','ศูนย์สอบ',home],['🎓','บทเรียน',academy],['🎯','ฝึก 3 ระดับ',levels],['⚖️','เปรียบเทียบ',compare],['🍹','สูตรค็อกเทล',recipes],['📖','คลังความรู้',read],['★','รายการโปรด',()=>saved('fav','รายการโปรด')],['🕘','ดูล่าสุด',()=>saved('recent','ดูล่าสุด')],['📊','สถิติ',stats]].forEach(([i,l,f])=>el('button',`<span>${i}</span>${l}`,f).className='tile');
 const{data:h}=await db.rpc('home');if(hi.isConnected&&h?.name)hi.textContent='สวัสดี '+h.name};
+// ---- ฝึกซ้อม 3 ระดับ (สร้างคำถามจากข้อมูลในแอป ไม่นับอันดับ) และเปรียบเทียบ ----
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function levels(){page('ฝึกซ้อม ครั้งละ 10 ข้อ',splash);el('p','ฝึกได้ไม่จำกัด คะแนนไม่นับอันดับและไม่บันทึกในสถิติ');
+[['ง่าย: ดูส่วนผสม ทายชื่อค็อกเทล (ไม่จับเวลา)',1],['กลาง: อ่านคำอธิบาย ทายศัพท์ (45 วินาที)',2],['ยาก: เลือกส่วนผสมให้ถูกเมนู (30 วินาที)',3]].forEach(([t,l])=>el('button',t,()=>practice(l)))}
+async function practice(level){if(level===2){page('กำลังโหลด…',levels);const mark=app.lastChild;await getTerms();if(!mark.isConnected)return;if(!terms){el('p','โหลดคลังคำศัพท์ไม่สำเร็จ ลองใหม่อีกครั้ง');return}}
+const pool=level===2?terms.map(x=>({q:x.descr.split(x.term).join('____'),a:x.term,g:x.cat})):C.map(c=>level===1?{q:c[1],a:c[0]}:{q:c[0],a:c[1]});
+const set=mix(pool).slice(0,10);let n=0,score=0;
+const next=()=>{if(n===set.length){page(`ได้ ${score}/${set.length}`,levels);el('button','ฝึกอีกรอบ',()=>practice(level)).className='go';return}
+const x=set[n++];page(`ข้อ ${n}/${set.length}`,levels);const t=el('p','');el('article',esc(x.q)).style.whiteSpace='pre-line';
+const others=mix([...new Set(pool.filter(y=>y.g===x.g&&y.a!==x.a).map(y=>y.a))]).slice(0,level===1?2:3);let done=false;
+const bs=mix([x.a,...others]).map(a=>[a,el('button',esc(a),()=>pick(a))]);
+function pick(a){if(done)return;done=true;clearInterval(timer);if(a===x.a)score++;bs.forEach(([v,b])=>{b.disabled=true;if(v===x.a)b.className='right';else if(v===a)b.className='wrong'});el('button',n<set.length?'ข้อต่อไป':'ดูผล',next).className='go'}
+if(level>1){let left=level===2?45:30;t.textContent='⏱️ '+left;timer=setInterval(()=>{t.textContent='⏱️ '+(--left);if(left<=0)pick(null)},1000)}};next()}
+async function compare(){page('เปรียบเทียบ',splash);const mark=app.lastChild;await getTerms();if(!mark.isConnected)return;const all=index().filter(x=>x.k!=='บทเรียน'),m=new Map(all.map(x=>[x.t+' ('+x.k+')',x]));
+el('p','พิมพ์ชื่อแล้วเลือกจากรายการ 2 อย่าง');el('datalist',[...m.keys()].map(k=>'<option value="'+esc(k)+'">').join('')).id='items';
+const ins=[1,2].map(i=>{const e=el('input','');e.setAttribute('list','items');e.placeholder='รายการที่ '+i;return e}),out=ins.map(()=>{const e=el('article','ยังไม่ได้เลือก');e.style.gridColumn='auto';return e});
+ins.forEach((e,i)=>e.oninput=()=>{const x=m.get(e.value);out[i].innerHTML=x?'<b>'+esc(x.t)+'</b>'+x.h:'ยังไม่ได้เลือก'})}
 history.pushState({},'');addEventListener('popstate',()=>{if(!on||atHome)return history.back();history.pushState({},'');const b=$('back');b.style.display==='block'?b.onclick():splash()});
 if(typeof supabase==='undefined')app.textContent='โหลดระบบไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
 else if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
