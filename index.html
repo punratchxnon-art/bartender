@@ -1,7 +1,7 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BarQuiz</title><meta name="apple-mobile-web-app-title" content="BarQuiz"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1"><link rel="icon" href="apple-touch-icon.png?v=1">
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>BarQuiz</title><meta name="apple-mobile-web-app-title" content="BarQuiz"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1"><link rel="icon" href="apple-touch-icon.png?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0711;--card:#17101f;--lime:#b57bff;--ink:#f7f3ff;--mute:#b6aac8;--line:rgba(181,123,255,.3)}
+:root{color-scheme:dark;--bg:#0b0710;--card:#1b1225;--lime:#a855f7;--ink:#f8f5fc;--mute:#a69aaf;--line:#382447}
 html{background:var(--bg);min-height:100%}
 body{font:300 16px/1.7 'Noto Sans Thai',sans-serif;color:var(--ink);max-width:34rem;margin:auto;padding:1.5rem 1rem 3rem}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 100% 75%,rgba(110,40,180,.3),transparent 55%),radial-gradient(ellipse at 100% 0,rgba(181,123,255,.12),transparent 40%)}
@@ -32,6 +32,11 @@ ol{padding-left:1.4rem}li{padding:.5rem 0;border-bottom:1px solid var(--line)}li
 #nav{position:fixed;z-index:6;top:70px;right:12px;width:15rem;display:none}#nav button{margin-bottom:.4rem;background:#22172f}
 label{display:flex;gap:.5rem;align-items:center}label input{width:1.2rem;height:1.2rem;accent-color:var(--lime)}body{padding-bottom:6rem}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+a{color:#c084fc}h1{font-size:2rem}
+body{padding:calc(4.2rem + env(safe-area-inset-top,0px)) max(1rem,env(safe-area-inset-right,0px)) calc(6rem + env(safe-area-inset-bottom,0px)) max(1rem,env(safe-area-inset-left,0px))}
+#menu{top:calc(12px + env(safe-area-inset-top,0px))}#nav{top:calc(70px + env(safe-area-inset-top,0px));max-height:70vh;overflow:auto}#back{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#app>.stat{grid-column:auto;background:#160d20;border-radius:16px;padding:.7rem 1rem;color:var(--mute)}.stat b{display:block;font-size:1.6rem;color:var(--ink)}
+@media(min-width:760px){body{max-width:48rem}#app{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style></head><body><button id="menu" aria-label="เมนู">☰</button><div id="nav"></div><button id="back">← ย้อนกลับ</button><main id="app">กำลังโหลด…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -41,7 +46,7 @@ const app=document.getElementById('app');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function el(tag,html,fn){const e=document.createElement(tag);e.innerHTML=html;if(fn)e.onclick=fn;app.append(e);return e}
 const $=i=>document.getElementById(i);
-const clear=()=>{app.innerHTML='';clearInterval(timer);scrollTo(0,0);$('nav').style.display='none';$('back').style.display='none'};
+let clear=()=>{app.innerHTML='';clearInterval(timer);scrollTo(0,0);$('nav').style.display='none';$('back').style.display='none'};
 let db,timer,log=[];
 async function rpc(f,a){const{data,error}=await db.rpc(f,a);if(error){alert(error.message);throw error}return data}
 function auth(){clear();
@@ -142,7 +147,8 @@ async function start(mode,cat){log=[];ask(await rpc('start_exam',{p_mode:mode,p_
 function ask(q){clear();el('p',`ข้อ ${q.n}/${q.total}`);const t=el('p','⏱️ 30');el('h2',esc(q.prompt));let left=30,sent=false;
 const bs=q.choices.map(c=>el('button',esc(c.text),()=>send(c.id)));
 async function send(id){if(sent)return;sent=true;clearInterval(timer);bs.forEach(b=>b.disabled=true);
-const r=await rpc('answer',{p_exam:q.exam,p_choice:id});
+let r;try{r=await rpc('answer',{p_exam:q.exam,p_choice:id})}catch(e){if(t.isConnected){const re=el('button','ส่งคำตอบอีกครั้ง',()=>{re.remove();sent=false;send(id)});re.className='go'}return}
+if(!t.isConnected)return;
 q.choices.forEach((c,i)=>{if(c.id===r.right)bs[i].className='right';else if(c.id===id)bs[i].className='wrong'});
 const link=`<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(r.term)}">อ่านต่อ / ดูรูป</a>`;
 const fb=`<b>${r.ok?'✓ ถูก':'✗ ผิด'}</b> ${r.ok?'':esc(r.why)+'<br>'}${esc(r.term)}: ${esc(r.descr)}<br>${link}`;
@@ -151,7 +157,51 @@ el('button',r.next?'ข้อต่อไป':'ดูผล',()=>r.next?ask(r.ne
 timer=setInterval(()=>{t.textContent='⏱️ '+(--left);if(left<=0)send(0)},1000)}
 function result(r){clear();el('h2',`ถูก ${r.score}/${r.total}`);if(r.prize)el('p',`ได้ของสะสมใหม่ ${r.prize.icon} ${esc(r.prize.term)}`);
 el('button','กลับหน้าแรก',home);log.forEach(x=>el('article',x))}
-if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
+// ---- Academy: แดชบอร์ด ค้นหา บทเรียน รายการโปรด สถิติ (เก็บในเครื่องนี้ แยกตามบัญชี) ----
+let uid='',on=false,atHome=false,terms=null;
+const load=()=>{const d={fav:[],recent:[],done:[],exams:[]};try{return Object.assign(d,JSON.parse(localStorage.getItem('ba:'+uid)))}catch(e){return d}};
+const put=(u,d)=>{try{localStorage.setItem('ba:'+u,JSON.stringify(d))}catch(e){}};
+let queue=Promise.resolve(),synced=false;
+// รายการโปรด/บทเรียน ใช้ชุดที่แก้ล่าสุด ส่วนประวัติสอบรวมจากทุกเครื่อง
+const sync=()=>queue=queue.then(async()=>{const u=uid;if(!u)return;const{data,error}=await db.from('academy_state').select('data').eq('user_id',u).maybeSingle();if(error||u!==uid){synced=false;return}
+const l=load(),r=data?.data,m=r&&(r.at||0)>(l.at||0)?{...l,...r}:{...l};
+m.exams=[...new Map([...(r?.exams||[]),...l.exams].map(x=>[x.at,x])).values()].sort((a,b)=>b.at-a.at).slice(0,100);put(u,m);
+const w=await db.from('academy_state').upsert({user_id:u,data:m,updated_at:new Date().toISOString()});synced=!w.error}).catch(()=>{synced=false});
+const save=f=>{const d=load();f(d);d.at=Date.now();put(uid,d);sync()};
+const lines=v=>v.split('|').map(x=>'<p>'+x+'</p>').join('');
+function index(){return[
+...G.map((c,i)=>({k:'บทเรียน',t:c[1],h:'<p><b>เริ่มจาก:</b> '+c[2]+'</p><ol>'+c[3].split('|').map(x=>'<li>'+x+'</li>').join('')+'</ol>'+lines(EXTRA[i])})),
+...BASIC.map(b=>({k:'บทเรียน',t:b[0],h:lines(b[1])})),
+...G.flatMap(c=>c[4].map(x=>({k:'แบรนด์',t:x[0],h:'<p>'+c[1]+'</p><p><b>ประวัติ:</b> '+x[1]+'</p><p><b>การผลิตและจุดเด่น:</b> '+x[2]+'</p>'}))),
+...C.map(c=>({k:'ค็อกเทล',t:c[0],h:'<p><b>ส่วนผสม:</b> '+c[1]+'</p><p><b>วิธี:</b> '+c[2]+'</p><p><b>แก้วและการตกแต่ง:</b> '+c[3]+'</p>'})),
+...(terms||[]).map(x=>({k:'คลังคำศัพท์',t:x.term,h:'<p style="white-space:pre-line">'+esc(x.descr)+'</p><p>'+esc(x.cat)+'</p>'}))]}
+const key=x=>x.k+':'+x.t;
+async function getTerms(){if(!terms){const{data}=await db.rpc('glossary');if(data)terms=data}}
+function open_(x,back){page(esc(x.t),back);save(d=>d.recent=[key(x),...d.recent.filter(k=>k!==key(x))].slice(0,10));el('article',x.h);
+const toggle=(f,a,b)=>{const has=()=>load()[f].includes(key(x));const btn=el('button','',()=>{save(d=>d[f]=has()?d[f].filter(k=>k!==key(x)):[...d[f],key(x)]);draw()});const draw=()=>btn.textContent=has()?b:a;draw()};
+toggle('fav','☆ เพิ่มในรายการโปรด','★ อยู่ในรายการโปรด (แตะเพื่อเอาออก)');if(x.k==='บทเรียน')toggle('done','ทำเครื่องหมายว่าเรียนจบ','✓ เรียนจบแล้ว (แตะเพื่อยกเลิก)')}
+const rows=(a,back)=>a.map(x=>el('button',esc(x.t)+'<br><small>'+x.k+'</small>',()=>open_(x,back)));
+async function search(q=''){page('ค้นหาความรู้',splash);const i=el('input','');i.placeholder='ชื่อ แบรนด์ ประเทศ หมวด หรือส่วนผสม';i.value=q;const info=el('p','กำลังโหลด…');await getTerms();if(!i.isConnected)return;
+const all=index().map(x=>[x,(x.t+' '+x.k+' '+x.h.replace(/<[^>]+>/g,' ')).toLowerCase()]);let shown=[];
+i.oninput=()=>{shown.forEach(e=>e.remove());const w=i.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const f=w.length?all.filter(a=>w.every(v=>a[1].includes(v))).map(a=>a[0]):[];info.textContent=w.length?(f.length?`พบ ${f.length} รายการ${f.length>40?' แสดง 40 รายการแรก':''}`:'ไม่พบ ลองคำอื่นหรือภาษาอังกฤษ'):'พิมพ์คำที่ต้องการค้นหา';shown=rows(f.slice(0,40),()=>search(i.value))};i.oninput()}
+async function saved(field,title){page(title,splash);const p=el('p','กำลังโหลด…');await getTerms();if(!p.isConnected)return;const m=new Map(index().map(x=>[key(x),x]));const a=load()[field].map(k=>m.get(k)).filter(Boolean);p.textContent=a.length?'':'ยังไม่มีรายการ เปิดบทความจากหน้าค้นหาหรือบทเรียนได้';rows(a,()=>saved(field,title))}
+const lessons=()=>index().filter(x=>x.k==='บทเรียน');
+function academy(){page('บทเรียน',splash);const a=lessons(),d=load().done,next=a.find(x=>!d.includes(key(x)));el('p',`เรียนจบ ${a.filter(x=>d.includes(key(x))).length}/${a.length} บท`);
+if(next)el('button','เรียนต่อ: '+next.t,()=>open_(next,academy)).className='go';a.forEach(x=>el('button',(d.includes(key(x))?'✓ ':'')+x.t,()=>open_(x,academy)))}
+function stats(){page('ประวัติและสถิติการสอบ',splash);el('p',synced?'ซิงก์กับบัญชีแล้ว':'ยังไม่ได้ซิงก์ ข้อมูลอยู่ในเครื่องนี้');const e=load().exams;el('p',e.length?`สอบ ${e.length} ครั้ง เฉลี่ย ${Math.round(e.reduce((s,x)=>s+x.s/x.n,0)/e.length*100)}%`:'ยังไม่มีประวัติการสอบ');e.forEach(x=>el('article',`${new Date(x.at).toLocaleString('th-TH')}<br><b>${x.s}/${x.n}</b>`))}
+const oldResult=result;result=r=>{save(d=>d.exams=[{at:Date.now(),s:r.score,n:r.total},...d.exams].slice(0,100));oldResult(r)};
+const oldAuth=auth;auth=()=>{on=false;terms=null;oldAuth()};
+const oldClear=clear;clear=()=>{atHome=false;oldClear()};
+splash=async()=>{const{data}=await db.auth.getSession();uid=data.session?.user.id||'';on=true;await sync();clear();atHome=true;$('menu').style.display='block';
+const hi=el('h1','สวัสดี');const d=load(),a=lessons(),n=a.filter(x=>d.done.includes(key(x))).length;
+el('button','🔍 ค้นหาความรู้',()=>search()).className='go';
+[['ความคืบหน้า',Math.round(n/a.length*100)+'%'],['บทเรียนที่จบ',n+'/'+a.length],['สอบแล้ว',d.exams.length],['ระดับ',n===a.length?'ชำนาญ':n>=a.length/2?'กลาง':'เริ่มต้น']].forEach(([l,v])=>el('div',l+'<b>'+v+'</b>').className='stat');
+[['📝','ศูนย์สอบ',home],['🎓','บทเรียน',academy],['🍹','สูตรค็อกเทล',recipes],['📖','คลังความรู้',read],['★','รายการโปรด',()=>saved('fav','รายการโปรด')],['🕘','ดูล่าสุด',()=>saved('recent','ดูล่าสุด')],['📊','สถิติ',stats]].forEach(([i,l,f])=>el('button',`<span>${i}</span>${l}`,f).className='tile');
+const{data:h}=await db.rpc('home');if(hi.isConnected&&h?.name)hi.textContent='สวัสดี '+h.name};
+history.pushState({},'');addEventListener('popstate',()=>{if(!on||atHome)return history.back();history.pushState({},'');const b=$('back');b.style.display==='block'?b.onclick():splash()});
+if(typeof supabase==='undefined')app.textContent='โหลดระบบไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
+else if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
 else{const storage={getItem:k=>localStorage.getItem(k)??sessionStorage.getItem(k),setItem:(k,v)=>{const r=localStorage.getItem('rem')!=='0';(r?sessionStorage:localStorage).removeItem(k);(r?localStorage:sessionStorage).setItem(k,v)},removeItem:k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
 db=supabase.createClient(URL_,KEY,{auth:{storage}});db.auth.getSession().then(({data})=>data.session?splash():auth())}
 </script></body></html>
