@@ -174,6 +174,7 @@ function index(){return[
 ...BASIC.map(b=>({k:'บทเรียน',t:b[0],h:lines(b[1])})),
 ...G.flatMap(c=>c[4].map(x=>({k:'แบรนด์',t:x[0],h:'<p>'+c[1]+'</p><p><b>ประวัติ:</b> '+x[1]+'</p><p><b>การผลิตและจุดเด่น:</b> '+x[2]+'</p>'}))),
 ...C.map(c=>({k:'ค็อกเทล',t:c[0],h:'<p><b>ส่วนผสม:</b> '+c[1]+'</p><p><b>วิธี:</b> '+c[2]+'</p><p><b>แก้วและการตกแต่ง:</b> '+c[3]+'</p>'})),
+...wikiAll(),
 ...(terms||[]).map(x=>({k:'คลังคำศัพท์',t:x.term,h:'<p style="white-space:pre-line">'+esc(x.descr)+'</p><p>'+esc(x.cat)+'</p>'}))]}
 const key=x=>x.k+':'+x.t;
 async function getTerms(){if(!terms){const{data}=await db.rpc('glossary');if(data)terms=data}}
@@ -197,7 +198,7 @@ splash=async()=>{const{data}=await db.auth.getSession();uid=data.session?.user.i
 const hi=el('h1','สวัสดี');const d=load(),a=lessons(),n=a.filter(x=>d.done.includes(key(x))).length;
 el('button','🔍 ค้นหาความรู้',()=>search()).className='go';
 [['ความคืบหน้า',Math.round(n/a.length*100)+'%'],['บทเรียนที่จบ',n+'/'+a.length],['สอบแล้ว',d.exams.length],['ระดับ',n===a.length?'ชำนาญ':n>=a.length/2?'กลาง':'เริ่มต้น']].forEach(([l,v])=>el('div',l+'<b>'+v+'</b>').className='stat');
-[['📝','ศูนย์สอบ',home],['🎓','บทเรียน',academy],['🎯','ฝึก 3 ระดับ',levels],['⚖️','เปรียบเทียบ',compare],['🍹','สูตรค็อกเทล',recipes],['📖','คลังความรู้',read],['★','รายการโปรด',()=>saved('fav','รายการโปรด')],['🕘','ดูล่าสุด',()=>saved('recent','ดูล่าสุด')],['📊','สถิติ',stats]].forEach(([i,l,f])=>el('button',`<span>${i}</span>${l}`,f).className='tile');
+[['📝','ศูนย์สอบ',home],['🎓','บทเรียน',academy],['🎯','ฝึก 3 ระดับ',levels],['⚖️','เปรียบเทียบ',compare],['🗂️','คลังที่ค้นมา',()=>wikiLib()],['🤖','ผู้ช่วย AI',helper],['🍹','สูตรค็อกเทล',recipes],['📖','คลังความรู้',read],['★','รายการโปรด',()=>saved('fav','รายการโปรด')],['🕘','ดูล่าสุด',()=>saved('recent','ดูล่าสุด')],['📊','สถิติ',stats]].forEach(([i,l,f])=>el('button',`<span>${i}</span>${l}`,f).className='tile');
 const{data:h}=await db.rpc('home');if(hi.isConnected&&h?.name)hi.textContent='สวัสดี '+h.name};
 // ---- ฝึกซ้อม 3 ระดับ (สร้างคำถามจากข้อมูลในแอป ไม่นับอันดับ) และเปรียบเทียบ ----
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -216,6 +217,57 @@ async function compare(){page('เปรียบเทียบ',splash);const 
 el('p','พิมพ์ชื่อแล้วเลือกจากรายการ 2 อย่าง');el('datalist',[...m.keys()].map(k=>'<option value="'+esc(k)+'">').join('')).id='items';
 const ins=[1,2].map(i=>{const e=el('input','');e.setAttribute('list','items');e.placeholder='รายการที่ '+i;return e}),out=ins.map(()=>{const e=el('article','ยังไม่ได้เลือก');e.style.gridColumn='auto';return e});
 ins.forEach((e,i)=>e.oninput=()=>{const x=m.get(e.value);out[i].innerHTML=x?'<b>'+esc(x.t)+'</b>'+x.h:'ยังไม่ได้เลือก'})}
+// ---- ผู้ช่วย AI (เรียก Edge Function ชื่อ ask คีย์อยู่ฝั่งเซิร์ฟเวอร์) ----
+async function helper(){page('ผู้ช่วย AI',splash);el('p','AI ตอบผิดได้ และคำถามอาจถูกผู้ให้บริการนำไปใช้ปรับปรุงบริการ อย่าใส่ข้อมูลส่วนตัว');
+const i=el('input','');i.placeholder='เช่น Negroni ต่างจาก Boulevardier อย่างไร';i.maxLength=500;let extra=[];
+const btn=el('button','ถาม',async()=>{const q=i.value.trim();if(!q||btn.disabled)return;btn.disabled=true;btn.textContent='กำลังคิด…';extra.forEach(e=>e.remove());extra=[];
+await getTerms();const low=q.toLowerCase();const hits=index().filter(x=>{const n=x.t.toLowerCase().replace(/\s*\(.*\)/,'');return n.length>2&&low.includes(n)}).slice(0,5);
+let msg;try{const{data,error}=await db.functions.invoke('ask',{body:{question:q,context:hits.map(x=>x.t+': '+x.h.replace(/<[^>]+>/g,' ')).join('\n')}});
+if(error){const b=await error.context?.json?.().catch(()=>null);msg=b?.error||'เรียกผู้ช่วยไม่ได้ ตรวจว่าติดตั้งฟังก์ชัน ask แล้ว'}else msg=data.answer||data.error}catch(e){msg='เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต'}
+if(!btn.isConnected)return;btn.disabled=false;btn.textContent='ถาม';
+const a=el('article',esc(msg));a.style.whiteSpace='pre-line';extra=[a,...(hits.length?[el('h3','เปิดอ่านจากคลังข้อมูล'),...rows(hits,helper)]:[])]});btn.className='go'}
+// ---- ค้นสดจาก Wikipedia พร้อมรูป และเก็บเรื่องที่เจอเข้าคลังของบัญชี ----
+async function wikiSearch(q){for(const lang of /[ก-๙]/.test(q)?['th','en']:['en','th']){
+const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrsearch:q,gsrlimit:5,prop:'extracts|pageimages|info',exintro:1,explaintext:1,exlimit:5,piprop:'thumbnail',pithumbsize:500,inprop:'url'}));
+if(!r.ok)throw Error(r.status);const a=Object.values((await r.json()).query?.pages||{}).sort((x,y)=>x.index-y.index).filter(x=>x.extract);
+if(a.length)return a.map(x=>({k:'Wikipedia',t:x.title,h:(x.thumbnail?`<img src="${esc(x.thumbnail.source)}" alt="${esc(x.title)}" style="max-width:100%;max-height:18rem;border-radius:12px">`:'')+`<p>${esc(x.extract.length>700?x.extract.slice(0,700)+'…':x.extract)}</p><p><a href="${esc(x.fullurl)}" target="_blank" rel="noopener">อ่านต่อที่ Wikipedia (CC BY-SA)</a></p>`}))}return[]}
+const localSearch=search;search=async(q='')=>{await localSearch(q);const i=app.querySelector('input');if(!i||app.querySelector('h2').textContent!=='ค้นหาความรู้')return;
+const local=i.oninput;let wait,found=[];
+i.oninput=()=>{local();clearTimeout(wait);found.forEach(e=>e.remove());found=[];const w=i.value.trim();if(w.length<2)return;
+wait=setTimeout(async()=>{if(!i.isConnected)return;const head=el('h3','กำลังค้นจาก Wikipedia…');found=[head];const current=()=>head.isConnected&&i.value.trim()===w;
+try{const a=await wikiSearch(w);if(!current())return;head.textContent=a.length?'จาก Wikipedia':'ไม่พบใน Wikipedia ลองคำที่สั้นลง';
+a.forEach(x=>{const e=el('article',`<b>${esc(x.t)}</b><br><small>หมวด: ${catOf(x)}</small><br>${x.h}`);found.push(e)});
+if(a.length)keepWiki(a[0])}catch(e){if(current())head.textContent='เชื่อมต่อ Wikipedia ไม่ได้ ลองใหม่อีกครั้ง'}},900)};
+if(q)i.oninput()};
+// ---- คลัง Wikipedia 1,000 เรื่อง (ถ้ายังไม่ได้รัน wiki_1000.sql จะเก็บแบบเดิม 30 เรื่อง) ----
+let wikiRows=[],wikiOwner='';
+const wikiAll=()=>[...wikiRows,...(load().wiki||[]).filter(x=>!wikiRows.some(y=>y.t===x.t))];
+const wikiPut=a=>db.from('wiki_saved').upsert(a.map(x=>({user_id:uid,title:x.t,body:x.h,saved_at:new Date().toISOString()})));
+async function loadWiki(){const u=uid;const{data,error}=await db.from('wiki_saved').select('title,body').eq('user_id',u).order('saved_at',{ascending:false}).limit(1000);
+if(error||u!==uid){wikiOwner='';wikiRows=[];return}wikiOwner=u;wikiRows=data.map(x=>({k:'Wikipedia',t:x.title,h:x.body}));
+const old=load().wiki||[];if(old.length&&!(await wikiPut(old)).error){wikiRows=wikiAll().slice(0,1000);save(d=>delete d.wiki)}}
+async function keepWiki(x){if(wikiOwner===uid&&!(await wikiPut([x])).error){wikiRows=[x,...wikiRows.filter(y=>y.t!==x.t)].slice(0,1000);return}
+save(d=>d.wiki=[x,...(d.wiki||[]).filter(y=>y.t!==x.t)].slice(0,30))}
+const baseSplash=splash;splash=async()=>{const{data}=await db.auth.getSession();uid=data.session?.user.id||'';if(wikiOwner!==uid)await loadWiki().catch(()=>{});await baseSplash()};
+const baseStats=stats;stats=()=>{baseStats();el('p',`คลังจาก Wikipedia: ${wikiAll().length}/${wikiOwner===uid?1000:30} เรื่อง`)};
+// ---- จัดหมวดบทความที่ค้นมา (ดูจากคำสำคัญ) และสร้างคำถามฝึก ----
+const CATS=[['วิสกี้',/whisk|bourbon|scotch|วิสกี้/i],['จิน',/\bgin\b|จิน(?!ต)/i],['วอดก้า',/vodka|ว[อ็]ดก้า/i],['เตกีล่าและเมซคาล',/tequila|mezcal|เตกีล|เมซคาล/i],['รัม',/\brum\b|cacha[cç]a|(^|[\s(])(เหล้า)?รัม/i],['ลิเคียวร์',/liqueur|ลิเคียว/i],['บรั่นดี',/brandy|cognac|armagnac|บรั่นดี|คอนญัก/i],['เบียร์',/\bbeer\b|brewery|เบียร์/i],['ไวน์',/\bwine\b|champagne|vermouth|ไวน์|แชมเปญ/i],['ค็อกเทล',/cocktail|ค็อกเทล/i]];
+const textOf=x=>new DOMParser().parseFromString(x.h,'text/html').querySelector('p')?.textContent||'';
+// เลือกหมวดที่คำสำคัญปรากฏก่อนในบทความ
+const catOf=x=>{const t=x.t+' '+textOf(x);return CATS.map(([n,re])=>[n,t.search(re)]).filter(a=>a[1]>=0).sort((a,b)=>a[1]-b[1])[0]?.[0]||'อื่นๆ'};
+const inCat=n=>wikiAll().filter(x=>catOf(x)===n);
+function wikiLib(){page('คลังที่ค้นมา',splash);const a=wikiAll();if(!a.length){el('p','ยังไม่มีข้อมูล ลองค้นชื่อแบรนด์หรือเครื่องดื่มในหน้าค้นหา');return}
+el('p','หมวดจัดอัตโนมัติจากคำในบทความ อาจคลาดเคลื่อนได้');[...CATS.map(c=>c[0]),'อื่นๆ'].forEach(n=>{const l=a.filter(x=>catOf(x)===n);if(!l.length)return;el('h3',`${n} (${l.length})`);rows(l,wikiLib)})}
+function wikiQuiz(){const a=wikiAll().filter(x=>textOf(x).length>40);if(a.length<4){page('คำถามจากคลังที่ค้น',levels);el('p',`ต้องมีบทความอย่างน้อย 4 เรื่อง ตอนนี้มี ${a.length} เรื่อง ค้นเพิ่มแล้วกลับมาใหม่`);return}
+const set=mix(a).slice(0,10);let n=0,score=0;
+const next=()=>{if(n===set.length){page(`ได้ ${score}/${set.length}`,levels);el('button','ฝึกอีกรอบ',wikiQuiz).className='go';return}
+const x=set[n++];page(`ข้อ ${n}/${set.length}: บทความนี้คือเรื่องอะไร`,levels);
+let q=textOf(x).slice(0,300);[x.t,...x.t.split(/[\s(),]+/)].filter(w=>w.length>2).forEach(w=>q=q.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'____'));el('article',esc(q)+'…');
+const same=a.filter(y=>y.t!==x.t&&catOf(y)===catOf(x)),rest=a.filter(y=>y.t!==x.t&&!same.includes(y));let done=false;
+const bs=mix([x,...[...mix(same),...mix(rest)].slice(0,3)]).map(y=>[y,el('button',esc(y.t),()=>pick(y))]);
+function pick(y){if(done)return;done=true;if(y===x)score++;bs.forEach(([v,b])=>{b.disabled=true;if(v===x)b.className='right';else if(v===y)b.className='wrong'});el('button',n<set.length?'ข้อต่อไป':'ดูผล',next).className='go'}};next()}
+const baseLevels=levels;levels=()=>{baseLevels();el('button','จากคลังที่คุณค้น: อ่านเนื้อหา ทายชื่อเรื่อง',wikiQuiz)};
+const baseType=type;type=c=>{baseType(c);const name=c[1].startsWith('วิสกี้')?'วิสกี้':c[1]==='เตกีล่า'?'เตกีล่าและเมซคาล':c[1],l=inCat(name);if(l.length){el('h3','ข้อมูลที่ค้นมาในหมวดนี้');rows(l,()=>type(c))}};
 history.pushState({},'');addEventListener('popstate',()=>{if(!on||atHome)return history.back();history.pushState({},'');const b=$('back');b.style.display==='block'?b.onclick():splash()});
 if(typeof supabase==='undefined')app.textContent='โหลดระบบไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
 else if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
