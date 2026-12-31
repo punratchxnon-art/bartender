@@ -277,6 +277,17 @@ if(!th)try{const{data,error}=await db.functions.invoke('ask',{body:{question:'�
 if(error){const j=await error.context?.json?.().catch(()=>null);msg=j?.error||'แปลไม่ได้ ตรวจว่าติดตั้งฟังก์ชัน ask แล้ว'}else if(data.answer)thCache.set(src,th=data.answer);else msg=data.error}catch(e){msg='เชื่อมต่อไม่ได้'}
 if(th){p.textContent=th;b.textContent='แปลโดย AI อาจคลาดเคลื่อน'}else{b.disabled=false;b.textContent=(msg||'แปลไม่ได้')+' แตะเพื่อลองใหม่'}}}
 new MutationObserver(()=>app.querySelectorAll('article').forEach(addTranslate)).observe(app,{childList:true,subtree:true});
+// ---- บรีฟพนักงานใต้บทความ Wikipedia (อ่านบทความเต็ม แล้วให้ AI สรุป) ----
+const briefCache=new Map();
+function addBrief(a){const link=a.querySelector('a[href*=".wikipedia.org/wiki/"]');if(a.dataset.br||!link)return;a.dataset.br=1;
+const url=link.href,b=document.createElement('button'),out=document.createElement('p');b.textContent='📋 บรีฟพนักงาน';b.className='go';out.style.whiteSpace='pre-line';a.append(b,out);
+b.onclick=async()=>{b.disabled=true;b.textContent='กำลังทำบรีฟ…';let text=briefCache.get(url),msg='';
+if(!text)try{const u=new URL(url);const r=await fetch(u.origin+'/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',prop:'extracts',explaintext:1,titles:decodeURIComponent(u.pathname.slice(6))}));
+const full=Object.values((await r.json()).query.pages)[0].extract||'';
+const{data,error}=await db.functions.invoke('ask',{body:{question:'ทำบรีฟพนักงานบาร์เป็นภาษาไทย กระชับ หัวข้อ: 1 รู้จักใน 1 ประโยค 2 รสชาติและกลิ่น 3 จุดเด่น 4 โรงกลั่น/ผู้ผลิต 5 วิธีผลิต 6 ดีกรี 7 ประโยคแนะนำลูกค้า ถ้าไม่เกี่ยวให้ข้าม ข้อมูลนอกอ้างอิงให้ใส่ (ควรตรวจสอบ)',context:full.slice(0,6000)}});
+if(error){const j=await error.context?.json?.().catch(()=>null);msg=j?.error||'ทำบรีฟไม่ได้ ตรวจว่าติดตั้งฟังก์ชัน ask แล้ว'}else if(data.answer)briefCache.set(url,text=data.answer.replace(/\*\*|^#+ /gm,''));else msg=data.error}catch(e){msg='เชื่อมต่อไม่ได้'}
+if(text){out.textContent=text;b.textContent='สรุปโดย AI ตรวจสอบก่อนใช้บรีฟจริง'}else{b.disabled=false;b.textContent=(msg||'ทำบรีฟไม่ได้')+' แตะเพื่อลองใหม่'}}}
+new MutationObserver(()=>app.querySelectorAll('article').forEach(addBrief)).observe(app,{childList:true,subtree:true});
 history.pushState({},'');addEventListener('popstate',()=>{if(!on||atHome)return history.back();history.pushState({},'');const b=$('back');b.style.display==='block'?b.onclick():splash()});
 if(typeof supabase==='undefined')app.textContent='โหลดระบบไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
 else if(URL_.startsWith('PASTE'))app.textContent='ยังไม่ได้ใส่ค่า Supabase ในไฟล์ index.html (ดู README)';
